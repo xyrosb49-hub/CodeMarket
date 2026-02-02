@@ -1,0 +1,272 @@
+--// CodeMarket V1 FINAL
+--// Mobile + PC REAL
+--// Azul & Negro
+--// UI Inteligente
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local VirtualUser = game:GetService("VirtualUser")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+-- LIMPIAR GUI
+pcall(function()
+	player.PlayerGui.CodeMarketV1:Destroy()
+end)
+
+-- ================= GUI =================
+local gui = Instance.new("ScreenGui")
+gui.Name = "CodeMarketV1"
+gui.ResetOnSpawn = false
+gui.Parent = player.PlayerGui
+
+-- ================= FPS FUERA =================
+local fpsLabel = Instance.new("TextLabel", gui)
+fpsLabel.Size = UDim2.new(0,120,0,28)
+fpsLabel.Position = UDim2.new(1,-130,0,10)
+fpsLabel.BackgroundColor3 = Color3.fromRGB(0,0,0)
+fpsLabel.BackgroundTransparency = 0.35
+fpsLabel.TextColor3 = Color3.fromRGB(0,200,255)
+fpsLabel.Font = Enum.Font.GothamBold
+fpsLabel.TextSize = 14
+fpsLabel.Text = "FPS: 0"
+Instance.new("UICorner", fpsLabel)
+
+-- FPS REAL
+local frames, last = 0, os.clock()
+RunService.RenderStepped:Connect(function()
+	frames += 1
+	if os.clock() - last >= 1 then
+		fpsLabel.Text = "FPS: "..frames
+		frames = 0
+		last = os.clock()
+	end
+end)
+
+-- ================= MAIN =================
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0,320,0,380)
+main.Position = UDim2.new(0,40,0.25,0)
+main.BackgroundColor3 = Color3.fromRGB(10,10,25)
+main.BorderSizePixel = 0
+Instance.new("UICorner", main).CornerRadius = UDim.new(0,18)
+
+-- TITULO (DRAG + MINIMIZE)
+local title = Instance.new("TextButton", main)
+title.Size = UDim2.new(1,0,0,45)
+title.Text = "CodeMarket V1"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.TextColor3 = Color3.fromRGB(0,170,255)
+title.BackgroundTransparency = 1
+
+-- ESTADO
+local status = Instance.new("TextLabel", main)
+status.Size = UDim2.new(1,-20,0,22)
+status.Position = UDim2.new(0,10,0,45)
+status.Text = "Estado: Listo"
+status.Font = Enum.Font.Gotham
+status.TextSize = 12
+status.TextColor3 = Color3.fromRGB(150,200,255)
+status.BackgroundTransparency = 1
+
+-- CONTENEDOR
+local holder = Instance.new("Frame", main)
+holder.Size = UDim2.new(1,0,1,-75)
+holder.Position = UDim2.new(0,0,0,75)
+holder.BackgroundTransparency = 1
+
+-- BOTÓN
+local function createBtn(txt,y)
+	local b = Instance.new("TextButton", holder)
+	b.Size = UDim2.new(1,-20,0,44)
+	b.Position = UDim2.new(0,10,0,y)
+	b.Text = txt
+	b.Font = Enum.Font.Gotham
+	b.TextSize = 14
+	b.TextColor3 = Color3.new(1,1,1)
+	b.BackgroundColor3 = Color3.fromRGB(0,90,160)
+	b.BorderSizePixel = 0
+	Instance.new("UICorner", b)
+	return b
+end
+
+local delBtn   = createBtn("Eliminar Objetos: OFF",0)
+local afkBtn   = createBtn("Anti AFK: OFF",52)
+local fpsBtn   = createBtn("FPS Booster PRO",104)
+local ultraBtn = createBtn("Ultra FPS",156)
+local restBtn  = createBtn("Restaurar Todo",208)
+local servBtn  = createBtn("Server Vacío",260)
+
+-- ================= ANIM =================
+local function pulse(b)
+	TweenService:Create(b,TweenInfo.new(0.12),{
+		BackgroundColor3 = Color3.fromRGB(0,160,255)
+	}):Play()
+	task.delay(0.12,function()
+		TweenService:Create(b,TweenInfo.new(0.12),{
+			BackgroundColor3 = Color3.fromRGB(0,90,160)
+		}):Play()
+	end)
+end
+
+-- ================= SISTEMAS =================
+local deleteMode = false
+local antiAFK = false
+local deleted = {}
+
+-- ELIMINAR OBJETOS
+delBtn.MouseButton1Click:Connect(function()
+	deleteMode = not deleteMode
+	delBtn.Text = deleteMode and "Eliminar Objetos: ON" or "Eliminar Objetos: OFF"
+	status.Text = deleteMode and "Estado: Eliminando objetos" or "Estado: Listo"
+	pulse(delBtn)
+end)
+
+local function destroyPart(part)
+	if part and part:IsA("BasePart") then
+		table.insert(deleted, part:Clone())
+		part:Destroy()
+	end
+end
+
+mouse.Button1Down:Connect(function()
+	if deleteMode then destroyPart(mouse.Target) end
+end)
+
+UIS.TouchTapInWorld:Connect(function(pos, processed)
+	if processed or not deleteMode then return end
+	local cam = workspace.CurrentCamera
+	local ray = workspace:Raycast(cam.CFrame.Position, pos.Unit * 500)
+	if ray then destroyPart(ray.Instance) end
+end)
+
+-- RESTAURAR
+restBtn.MouseButton1Click:Connect(function()
+	pulse(restBtn)
+	for _,v in ipairs(deleted) do
+		v.Parent = workspace
+	end
+	deleted = {}
+	status.Text = "Estado: Restaurado"
+end)
+
+-- ANTI AFK
+afkBtn.MouseButton1Click:Connect(function()
+	antiAFK = not antiAFK
+	afkBtn.Text = antiAFK and "Anti AFK: ON" or "Anti AFK: OFF"
+	status.Text = antiAFK and "Estado: Anti AFK activo" or "Estado: Anti AFK apagado"
+	pulse(afkBtn)
+end)
+
+player.Idled:Connect(function()
+	if antiAFK then
+		VirtualUser:CaptureController()
+		VirtualUser:ClickButton2(Vector2.new())
+	end
+end)
+
+-- FPS BOOST
+fpsBtn.MouseButton1Click:Connect(function()
+	pulse(fpsBtn)
+	Lighting.GlobalShadows = false
+	Lighting.FogEnd = 1e9
+	status.Text = "Estado: FPS Booster activo"
+end)
+
+-- ULTRA FPS
+ultraBtn.MouseButton1Click:Connect(function()
+	pulse(ultraBtn)
+	for _,v in ipairs(workspace:GetDescendants()) do
+		if v:IsA("BasePart") then
+			v.Material = Enum.Material.Plastic
+			v.CastShadow = false
+		elseif v:IsA("Decal") or v:IsA("Texture") then
+			v.Transparency = 1
+		end
+	end
+	status.Text = "Estado: Ultra FPS activo"
+end)
+
+-- SERVER VACÍO (ROBUSTO)
+servBtn.MouseButton1Click:Connect(function()
+	pulse(servBtn)
+	status.Text = "Estado: Buscando server vacío..."
+
+	local placeId = game.PlaceId
+	local ok, data = pcall(function()
+		return HttpService:JSONDecode(
+			HttpService:GetAsync(
+				"https://games.roblox.com/v1/games/"..placeId.."/servers/Public?sortOrder=Asc&limit=100"
+			)
+		)
+	end)
+
+	if ok and data and data.data then
+		local best
+		for _,s in ipairs(data.data) do
+			if s.playing == 0 then
+				TeleportService:TeleportToPlaceInstance(placeId, s.id, player)
+				return
+			end
+			if not best or s.playing < best.playing then
+				best = s
+			end
+		end
+		if best then
+			TeleportService:TeleportToPlaceInstance(placeId, best.id, player)
+			return
+		end
+	end
+
+	status.Text = "Estado: Server vacío no disponible"
+end)
+
+-- ================= DRAG REAL (MÓVIL + PC) =================
+local dragging, dragStart, startPos
+
+local function update(input)
+	local delta = input.Position - dragStart
+	main.Position = UDim2.new(
+		startPos.X.Scale, startPos.X.Offset + delta.X,
+		startPos.Y.Scale, startPos.Y.Offset + delta.Y
+	)
+end
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch
+	or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = main.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+title.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.Touch
+	or input.UserInputType == Enum.UserInputType.MouseMovement) then
+		update(input)
+	end
+end)
+
+-- MINIMIZAR
+local minimized = false
+title.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	TweenService:Create(main, TweenInfo.new(0.25), {
+		Size = minimized and UDim2.new(0,320,0,45) or UDim2.new(0,320,0,380)
+	}):Play()
+	holder.Visible = not minimized
+end)
